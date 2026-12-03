@@ -393,78 +393,116 @@ router.get('/journals/:id', async function (req, res) {
 });
 
 router.get("/user/auth", async function (req, res) {
-  // Grab user info. This is for logging in.
-  let userCheck = await db.query(client,
-    "SELECT * FROM users WHERE email=$1;",
-    [`'${Buffer.from((req.headers.email).toLowerCase()).toString('base64')}'`], res, req);
+  try {
+    // Grab user info. This is for logging in.
+    const rawEmail = typeof req.headers.email === "string" ? req.headers.email.trim().toLowerCase() : "";
+    const token = typeof req.headers.tok === "string" ? req.headers.tok : "";
 
-  if (userCheck.length > 0) {
-    let storedHash = userCheck[0].pass.replace(/'/g, ""); // <-- I was stupid and included single quotes in the hash when I first made it, so now I have to remove them every time I read it. Fun.
-    let storedSalt;
-    let inputHash;
-
-    if (typeof userCheck[0].salt === 'string' && userCheck[0].salt.length > 0) {
-      // Decrypt the stored salt and use to compare.
-      try {
-        let cleanSalt = userCheck[0].salt.replace(/'/g, "");
-        storedSalt = decryptWithAES(cleanSalt, config.SALT_KEY);
-        inputHash = CryptoJS.SHA3(req.headers.tok + storedSalt).toString();
-      } catch (err) {
-        console.error("Error decrypting salt: ", err);
-        return res.status(500).send("Internal server error.");
-      }
-    } else {
-      // Legacy: no salt, hash as before
-      inputHash = CryptoJS.SHA3(req.headers.tok).toString();
+    if (!rawEmail || !token) {
+      return res.status(401).send("Incorrect credentials.");
     }
 
-    if (inputHash === storedHash) {
-      // Retroactively salt passwords that aren't salted.
-      if (userCheck[0].salt == null) {
-        let { hash: newpass, salt: newsalt } = createPassword(req.headers.tok);
-        await db.query(client, "UPDATE users SET pass=$1, salt=$2 WHERE id=$3;", [newpass, newsalt, userCheck[0].id], res, req);
+    const encodedEmail = Buffer.from(rawEmail).toString("base64");
+    const userCheck = await db.query(
+      client,
+      "SELECT * FROM users WHERE email=$1;",
+      [`'${encodedEmail}'`],
+      res,
+      req
+    );
+
+    if (userCheck && userCheck.length > 0) {
+      const user = userCheck[0];
+      const storedHash = typeof user.pass === "string" ? user.pass.replace(/'/g, "") : "";
+      const rawSalt = typeof user.salt === "string" ? user.salt.replace(/'/g, "").trim() : "";
+      const hasSalt = rawSalt.length > 0;
+
+      let inputHash;
+
+      if (hasSalt) {
+        // Decrypt the stored salt and use to compare.
+        try {
+          const storedSalt = decryptWithAES(rawSalt, config.SALT_KEY);
+          if (typeof storedSalt !== "string" || storedSalt.length === 0) {
+            throw new Error("Decrypted salt was empty or invalid.");
+          }
+          inputHash = CryptoJS.SHA3(token + storedSalt).toString();
+        } catch (err) {
+          console.error("Error decrypting salt: ", err);
+          return res.status(500).send("Internal server error.");
+        }
+      } else {
+        // Legacy: no salt, hash as before
+        inputHash = CryptoJS.SHA3(token).toString();
       }
 
-      // #region set req.session and cookies.
-      req.session.alter_term = userCheck[0].alter_term;
-      req.session.system_term = userCheck[0].system_term;
-      req.session.subsystem_term = userCheck[0].subsystem_term;
-      req.session.innerworld_term = userCheck[0].innerworld_term;
-      req.session.plural_term = userCheck[0].plural_term;
-      req.session.loggedin = true;
-      req.session.u_id = userCheck[0].id;
-      req.session.username = Buffer.from(userCheck[0].username, 'base64').toString();
-      req.session.is_legacy = userCheck[0].is_legacy;
-      req.session.textsize = userCheck[0].textsize;
-      req.session.worksheets_enabled = userCheck[0].worksheets_enabled;
+      if (inputHash === storedHash) {
+        // Retroactively salt passwords that aren't salted (null, undefined, or empty).
+        if (!hasSalt) {
+          const created = createPassword(token);
+          if (created && created.hash && created.salt) {
+            await db.query(
+              client,
+              "UPDATE users SET pass=$1, salt=$2 WHERE id=$3;",
+              [created.hash, created.salt, user.id],
+              res,
+              req
+            );
+          } else {
+            console.error("createPassword returned invalid hash/salt for user id:", user.id);
+          }
+        }
 
-      // Cookies.
-      res
-        .cookie('loggedin', true, { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true })
-        .cookie('username', Buffer.from(userCheck[0].username, 'base64').toString(), { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true })
-        .cookie('u_id', userCheck[0].id, { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true })
-        .cookie('alter_term', userCheck[0].alter_term, { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true })
-        .cookie('system_term', userCheck[0].system_term, { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true })
-        .cookie('is_legacy', userCheck[0].is_legacy, { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true })
-        .cookie('skin', userCheck[0].skin, { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true })
-        .cookie('subsystem_term', userCheck[0].subsystem_term, { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true })
-        .cookie('innerworld_term', userCheck[0].innerworld_term, { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true })
-        .cookie('plural_term', userCheck[0].plural_term, { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true })
-        .cookie('textsize', userCheck[0].textsize, { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true })
-        .cookie('worksheets_enabled', userCheck[0].worksheets_enabled, { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true });
-      // #endregion
-      return res.status(200).json({
-        name: Buffer.from(userCheck[0].username, 'base64').toString()
-      });
-    } else {
+        // #region set req.session and cookies.
+        req.session.alter_term = user.alter_term;
+        req.session.system_term = user.system_term;
+        req.session.subsystem_term = user.subsystem_term;
+        req.session.innerworld_term = user.innerworld_term;
+        req.session.plural_term = user.plural_term;
+        req.session.loggedin = true;
+        req.session.u_id = user.id;
+        req.session.username = Buffer.from(user.username || "", "base64").toString();
+        req.session.is_legacy = user.is_legacy;
+        req.session.textsize = user.textsize;
+        req.session.worksheets_enabled = user.worksheets_enabled;
+
+        const decodedUsername = Buffer.from(user.username || "", "base64").toString();
+        const cookieOpts = { maxAge: 1000 * 60 * 60 * 24 * 7 * 2, httpOnly: true };
+
+        // Cookies.
+        res
+          .cookie("loggedin", true, cookieOpts)
+          .cookie("username", decodedUsername, cookieOpts)
+          .cookie("u_id", user.id, cookieOpts)
+          .cookie("alter_term", user.alter_term, cookieOpts)
+          .cookie("system_term", user.system_term, cookieOpts)
+          .cookie("is_legacy", user.is_legacy, cookieOpts)
+          .cookie("skin", user.skin, cookieOpts)
+          .cookie("subsystem_term", user.subsystem_term, cookieOpts)
+          .cookie("innerworld_term", user.innerworld_term, cookieOpts)
+          .cookie("plural_term", user.plural_term, cookieOpts)
+          .cookie("textsize", user.textsize, cookieOpts)
+          .cookie("worksheets_enabled", user.worksheets_enabled, cookieOpts);
+        // #endregion
+
+        return res.status(200).json({
+          name: decodedUsername
+        });
+      }
+
       // Not sending through response to prevent oracle attacks.
       return res.status(401).send("Incorrect credentials.");
     }
-  } else {
+
     // Not sending through response to prevent oracle attacks.
     return res.status(401).send("Incorrect credentials.");
+  } catch (err) {
+    console.error("Error in GET /user/auth:", err);
+    if (!res.headersSent) {
+      return res.status(500).send("Internal server error.");
+    }
   }
-})
+});
 
 // #endregion
 

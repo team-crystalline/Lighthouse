@@ -5,6 +5,7 @@
   "main": "main.js",
   "scripts": {
     "start": "node index.js",
+    "dev": "node --watch --env-file=.env index.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },
@@ -64,5 +65,9 @@
     "webpack-cli": "^4.10.0"
   },
   "author": "Team Crystalline",
-  "license": "ISC"
+  "license": "ISC",
+  "allowScripts": {
+    "bcrypt@5.1.1": true,
+    "phantomjs-prebuilt@2.1.16": true
+  }
 }

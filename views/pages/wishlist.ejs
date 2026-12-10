@@ -2,6 +2,18 @@
 <html lang="en" dir="ltr">
     <head>
         <%- include ("../partials/header.ejs") %>
+        <style>
+            textarea {
+                width: 90%;
+            }
+            .wishlist {
+                width: 100%;
+                li {
+                    max-width: 100%;
+                    word-break: break-all;
+                }
+            }
+        </style>
     </head>
     <body>
         <%- include ("../partials/nav.ejs") %>
@@ -17,34 +29,41 @@
                 </span> button to delete the wish.</p>
             <h3>Make a Wish</h3>
             <form method="post" autocomplete="off">
-                <input name="wish" type="text">
+                <textarea name="wish" type="text"></textarea><br>
                 <input type="submit" name="createWish" value="Submit Wish">
             </form>
-            <% if (wishArr.length > 0) { %> 
-                <hr/>
-            <h3>Posted Wishes</h3>
-                <ul>
-                <% for (i in wishArr){ %>
-                        <li><%- wishArr[i].text %> <a title="Grant Wish!" href="/system/wish/<%- wishArr[i].uuid %>"><span class="material-symbols-outlined" style="cursor: pointer; color: #D9B23D">
-                            magic_button
-                            </span></a><a title="Delete Wish" href="/system/wish-d/<%- wishArr[i].uuid %>"><span class="material-symbols-outlined" style="cursor:pointer; color:#911111;">
-                                delete_forever
-                                </span></a></li>
-                    <% } %>
-                </ul>    
-            <% } %>
-            <% if (filledWishes.length > 0) { %> 
-                  <h3>Fulfilled Wishes</h3>
-                <ul>
-                <% for (i in filledWishes){ %>
-                    <li style="color: green;"><%- filledWishes[i].text %> <a title="Delete Wish" href="/system/wish-d/<%- filledWishes[i].uuid %>"><span class="material-symbols-outlined" style="cursor:pointer; color:#911111;">
-                        delete_forever
-                        </span></a></li>
-                <% } %>
-            </ul>  
-            <% } %>
+            <div class="wishlist">
+            <% if (wishArr.length> 0) { %>
+                <hr />
+                <h3>Posted Wishes</h3>
             
-        </section>
+                <ul>
+                    <% for (i in wishArr){ %>
+                        <li><%- wishArr[i].text %> <a title="Grant Wish!" href="/system/wish/<%- wishArr[i].uuid %>"><span
+                                        class="material-symbols-outlined" style="cursor: pointer; color: #D9B23D">
+                                        magic_button
+                                    </span></a><a title="Delete Wish" href="/system/wish-d/<%- wishArr[i].uuid %>"><span
+                                        class="material-symbols-outlined" style="cursor:pointer; color:#911111;">
+                                        delete_forever
+                                    </span></a></li>
+                        <% } %>
+                </ul>
+            
+                <% } %>
+                    <% if (filledWishes.length> 0) { %>
+                        <h3>Fulfilled Wishes</h3>
+                        <ul>
+                            <% for (i in filledWishes){ %>
+                                <li style="color: green;"><%- filledWishes[i].text %> <a title="Delete Wish"
+                                            href="/system/wish-d/<%- filledWishes[i].uuid %>"><span
+                                                class="material-symbols-outlined" style="cursor:pointer; color:#911111;">
+                                                delete_forever
+                                            </span></a></li>
+                                <% } %>
+                        </ul>
+                        <% } %>
+                    </div>
+
     </div>
     <%- include ("../partials/footer.ejs") %>
     </body>

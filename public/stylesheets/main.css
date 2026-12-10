@@ -124,6 +124,8 @@ input, textarea{
     border: 1px solid var(--col1);
     color: var(--col1);
     font-size: 1em;
+    resize: vertical;
+    overflow: auto;
 }
 
 dt{
@@ -323,6 +325,8 @@ textarea{
     white-space: pre-wrap;
     padding: calc(1em);
     margin-bottom: calc(.25em);
+    resize: vertical;
+    overflow: auto;
 }
 
 p{

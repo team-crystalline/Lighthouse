@@ -9,10 +9,14 @@
         vertical-align: bottom;
       }
       .panel {
-        width: 30%;
+        width: 33%;
         text-align: center;
         display: block;
-        align-self: flex-end;
+        align-self: flex-start;
+        .title {
+          height: 110px;
+        }
+        border: red 2px solid;
       }
       #clear {
         margin-top: 1em;
@@ -68,11 +72,12 @@
           <input type="text" id="planname" name="planname" minlength="3" />
           <div id="bdapanel">
             <div class="panel">
-              <h3 class="bda">Before</h3>
-              <label for="planbefore"
+              <div class="title">
+                <h3 class="bda">Before</h3>
+                <label for="planbefore"
                 >What will you and the other <%- pluralize(cookies.alter_term)
                 %> do to be ready for this event?</label
-              ><br />
+              ></div>
               <textarea
                 name="planbefore"
                 id="planbefore"
@@ -82,11 +87,13 @@
               ></textarea>
             </div>
             <div class="panel">
-              <h3 class="bda">During</h3>
-              <label for="planduring"
+              <div class="title">
+                <h3 class="bda">During</h3>
+                <label for="planduring"
                 >How will the <%- cookies.system_term %> stay grounded during
                 this event?</label
-              ><br />
+                >
+              </div>
               <textarea
                 name="planduring"
                 id="planduring"
@@ -96,11 +103,12 @@
               ></textarea>
             </div>
             <div class="panel">
-              <h3 class="bda">After</h3>
-              <label for="planafter"
+              <div class="title">
+                <h3 class="bda">After</h3>
+                <label for="planafter"
                 >What can everyone do to ensure each others' safety and
                 solace?</label
-              ><br />
+              ></div>
               <textarea
                 name="planafter"
                 id="planafter"

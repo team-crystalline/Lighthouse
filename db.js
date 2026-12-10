@@ -4,13 +4,17 @@ var strings = require("./lang/en.json");
 
 
 const { Pool, Client, pg, Query } = require('pg');
-var client = new Client({
+
+const useSsl = process.env.DB_SSL === 'true' ||
+                (process.env.environment === 'production')
+
+const client = new Client({
 	user: config.DB_USER,
 	host: config.DB_HOST,
 	database: config.DB_NAME,
 	password: config.DB_PASS,
 	port: config.DB_PORT,
-	ssl: { rejectUnauthorized: false }
+	ssl: useSsl ? { rejectUnauthorized: false } : false,
 });
 
 // Database functions now that all that is declared.

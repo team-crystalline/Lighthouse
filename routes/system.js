@@ -172,7 +172,7 @@ router.get('/wish/:id', validateParam("id"), (req, res) => {
         console.log(err.stack);
         res.status(400).render('pages/400', { session: req.session, code: "Bad Request", cookies: req.cookies });
       }
-      res.redirect("/wish");
+      res.redirect("/system/wish");
     });
 
   } else { res.status(403).render('pages/403', { session: req.session, code: "Forbidden", cookies: req.cookies }); }

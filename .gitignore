@@ -9,3 +9,6 @@ old-nav-2.ejs
 .notes
 .trash
 .DS_Store
+
+.idea/
+.gitignore

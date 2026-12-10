@@ -1,4 +1,5 @@
 .env
+.env.example
 node_modules/
 snippets.txt
 old-nav-2.ejs
@@ -10,5 +11,7 @@ old-nav-2.ejs
 .trash
 .DS_Store
 
-.idea/
 .gitignore
+.idea/
+docker-compose.yaml
+Dockerfile
